@@ -1,24 +1,28 @@
 # API Health Monitor
 
-A lightweight Python tool for checking HTTP endpoints, recording response health, and identifying service availability issues over time.
+A lightweight Python utility that checks configured HTTP endpoints, records response health and latency in SQLite, and produces a summary of observed availability.
 
-## Features
+## Capabilities
 
-- Checks configured HTTP and HTTPS endpoints.
-- Records status codes, response times, and check timestamps in SQLite.
-- Classifies checks as `UP`, `DOWN`, or `ERROR`.
-- Reports historical availability and average response time.
-- Supports configurable request timeouts.
-- Includes automated tests using Python's standard library.
+- Check multiple configured HTTP and HTTPS endpoints.
+- Capture HTTP status codes and response times.
+- Classify results as `UP`, `DOWN`, or `ERROR`.
+- Persist timestamped check results in SQLite.
+- Summarize total checks, successful checks, and average response time by endpoint.
+- Validate endpoint configuration and request timeouts.
 
-## Requirements
+## Technology
 
 - Python 3.10+
-- No third-party packages required.
+- HTTP and JSON
+- SQLite
+- Python standard library
+
+No third-party Python packages are required.
 
 ## Configuration
 
-Edit `config/endpoints.json` to add the endpoints you want to monitor:
+Edit `config/endpoints.json`:
 
 ```json
 [
@@ -30,17 +34,25 @@ Edit `config/endpoints.json` to add the endpoints you want to monitor:
 ]
 ```
 
-Use endpoints that you own or are authorized to monitor. Keep the check interval reasonable.
+Only configure endpoints you own or are authorized to monitor. Keep request frequency and timeout values reasonable.
 
 ## Run
 
-From the project root:
+From the repository root:
 
 ```bash
 python src/monitor.py
 ```
 
-The program checks each configured endpoint once, stores the result in `api_health.db`, and prints a summary.
+The program checks each configured endpoint once, stores the results in `api_health.db`, and prints a summary. Run it again to append another set of observations.
+
+## Result states
+
+| State | Meaning |
+| --- | --- |
+| `UP` | The endpoint returned a successful or redirect HTTP response. |
+| `DOWN` | The endpoint returned an HTTP error response. |
+| `ERROR` | A connection, timeout, or other request-level error prevented a normal response. |
 
 ## Run tests
 
@@ -48,12 +60,12 @@ The program checks each configured endpoint once, stores the result in `api_heal
 python -m unittest discover -s tests -v
 ```
 
+The tests use local configuration and an in-memory SQLite database; they do not depend on external services.
+
 ## Database
 
-The `health_checks` table stores endpoint name and URL, check timestamp, HTTP status code, response time, health state, and any error description.
+The `health_checks` table stores the endpoint name and URL, check timestamp, HTTP status code, response time, state, and any error description. An index supports endpoint/time-based queries.
 
-## Design notes
+## Scope
 
-The tool uses Python's standard-library `urllib` for HTTP requests and `sqlite3` for persistence. HTTP error responses such as 404 and 500 are recorded as completed checks with a `DOWN` state; connection and timeout failures are recorded as `ERROR`.
-
-This is a small monitoring utility. It does not run continuously as a daemon, send external notifications, or provide production-grade distributed monitoring.
+This is a small monitoring utility that performs one check per configured endpoint each time it runs. It does not run as a background daemon, schedule checks, send notifications, or provide distributed production monitoring.
